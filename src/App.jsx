@@ -1,0 +1,355 @@
+
+import { useEffect, useState } from "react";
+import {
+  Search,
+  CloudSun,
+  MapPin,
+  LoaderCircle,
+  Star,
+  X,
+} from "lucide-react";
+
+import WeatherCard from "./components/WeatherCard";
+import Forecast from "./components/ForeCast.jsx";
+import "./App.css";
+
+function App() {
+  const [city, setCity] = useState("");
+  const [weather, setWeather] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Favourite cities saved in browser storage
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("skycast-favorites")
+      ) || [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Popular Indian cities
+  const popularCities = [
+    "Mumbai",
+    "Pune",
+    "Navi Mumbai",
+    "Thane",
+    "Nashik",
+    "Nagpur",
+    "Delhi",
+    "Bengaluru",
+    "Hyderabad",
+    "Chennai",
+    "Kolkata",
+    "Jaipur",
+  ];
+
+  // Fetch weather information
+  async function fetchWeather(cityName) {
+    if (!cityName.trim()) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      // Find city coordinates
+      const geoResponse = await fetch(
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+          cityName
+        )}&count=1&language=en&format=json`
+      );
+
+      if (!geoResponse.ok) {
+        throw new Error("Unable to search for city.");
+      }
+
+      const geoData = await geoResponse.json();
+
+      if (!geoData.results || geoData.results.length === 0) {
+        throw new Error("City not found. Please try another city.");
+      }
+
+      const place = geoData.results[0];
+
+      // Fetch weather using coordinates
+      const params = new URLSearchParams({
+        latitude: place.latitude,
+        longitude: place.longitude,
+
+        current:
+          "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,pressure_msl,visibility",
+
+        hourly:
+          "temperature_2m,precipitation_probability,weather_code",
+
+        daily:
+          "weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset",
+
+        timezone: "auto",
+        forecast_days: "5",
+      });
+
+      const weatherResponse = await fetch(
+        `https://api.open-meteo.com/v1/forecast?${params}`
+      );
+
+      if (!weatherResponse.ok) {
+        throw new Error("Unable to fetch weather data.");
+      }
+
+      const weatherData = await weatherResponse.json();
+
+      setWeather({
+        current: weatherData.current,
+        hourly: weatherData.hourly,
+        daily: weatherData.daily,
+        location: place,
+      });
+
+      setCity(place.name);
+
+    } catch (err) {
+      setError(
+        err.message || "Something went wrong. Please try again."
+      );
+      setWeather(null);
+
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Load Mumbai weather on startup
+  useEffect(() => {
+    fetchWeather("Mumbai");
+  }, []);
+
+  // Search form
+  function handleSubmit(e) {
+    e.preventDefault();
+    fetchWeather(city);
+  }
+
+  // Select popular or favourite city
+  function handleCityClick(cityName) {
+    setCity(cityName);
+    fetchWeather(cityName);
+  }
+
+  // Add or remove favourite cities
+  function toggleFavorite(cityName) {
+    const updated = favorites.includes(cityName)
+      ? favorites.filter((item) => item !== cityName)
+      : [...favorites, cityName];
+
+    setFavorites(updated);
+
+    try {
+      localStorage.setItem(
+        "skycast-favorites",
+        JSON.stringify(updated)
+      );
+    } catch {
+      setError("Unable to save favourites in this browser.");
+    }
+  }
+
+  // Check favourite status
+  function isFavorite(cityName) {
+    return favorites.includes(cityName);
+  }
+
+  return (
+    <main className="app-container">
+
+      {/* Navigation */}
+      <header className="navbar">
+        <div className="brand">
+          <div className="brand-icon">
+            <CloudSun size={27} />
+          </div>
+
+          <h1>
+            SkyCast<span>.</span>
+          </h1>
+        </div>
+
+        <p className="nav-tagline">
+          Your weather, beautifully forecasted.
+        </p>
+      </header>
+
+      {/* Hero Section */}
+      <section className="hero-section">
+        <p className="hero-label">
+          WEATHER AT A GLANCE
+        </p>
+
+        <h2>
+          Discover the weather
+          <br />
+          wherever you are.
+        </h2>
+
+        <p className="hero-subtitle">
+          Real-time conditions and forecasts, all in one place.
+        </p>
+
+        {/* Search Bar */}
+        <form className="search-form" onSubmit={handleSubmit}>
+          <MapPin size={20} />
+
+          <input
+            type="text"
+            placeholder="Search any city..."
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+          />
+
+          <button
+            type="submit"
+            disabled={loading || !city.trim()}
+          >
+            {loading ? (
+              <LoaderCircle className="spin" size={20} />
+            ) : (
+              <>
+                <Search size={18} />
+                Search
+              </>
+            )}
+          </button>
+        </form>
+      </section>
+
+      {/* Popular Cities */}
+      <section className="popular-section">
+        <div className="popular-heading">
+          <h3>Explore Popular Cities</h3>
+          <p>Quickly check weather around India</p>
+        </div>
+
+        <div className="city-list">
+          {popularCities.map((cityName) => (
+            <button
+              key={cityName}
+              type="button"
+              disabled={loading}
+              className={`city-chip ${
+                weather?.location.name.toLowerCase() ===
+                cityName.toLowerCase()
+                  ? "active"
+                  : ""
+              }`}
+              onClick={() => handleCityClick(cityName)}
+            >
+              {cityName}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Favourite Cities */}
+      {favorites.length > 0 && (
+        <section className="popular-section favorites-section">
+          <div className="popular-heading">
+            <h3>
+              <Star size={19} />
+              Your Favourite Cities
+            </h3>
+
+            <p>Your saved weather destinations</p>
+          </div>
+
+          <div className="city-list">
+            {favorites.map((cityName) => (
+              <div className="favorite-chip" key={cityName}>
+                <button
+                  className="favorite-city-name"
+                  disabled={loading}
+                  onClick={() => handleCityClick(cityName)}
+                >
+                  {cityName}
+                </button>
+
+                <button
+                  className="remove-favorite"
+                  disabled={loading}
+                  onClick={() => toggleFavorite(cityName)}
+                  aria-label={`Remove ${cityName} from favorites`}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Error Message */}
+      {error && (
+        <div className="error-message">
+          {error}
+        </div>
+      )}
+
+      {/* Loading Message */}
+      {loading && !weather && (
+        <div className="loading-message">
+          <LoaderCircle className="spin" size={30} />
+          <p>Getting the latest weather...</p>
+        </div>
+      )}
+
+      {/* Weather Dashboard */}
+      {weather && (
+        <div className="weather-content">
+
+          {/* Favourite Button */}
+          <div className="favorite-action">
+            <button
+              className={`favorite-button ${
+                isFavorite(weather.location.name) ? "saved" : ""
+              }`}
+              onClick={() => toggleFavorite(weather.location.name)}
+            >
+              <Star
+                size={18}
+                fill={
+                  isFavorite(weather.location.name)
+                    ? "currentColor"
+                    : "none"
+                }
+              />
+
+              {isFavorite(weather.location.name)
+                ? "Remove from Favorites"
+                : "Add to Favorites"}
+            </button>
+          </div>
+
+          <WeatherCard weather={weather} />
+
+          <Forecast weather={weather} />
+
+          <p className="update-note">
+            Weather data provided by Open-Meteo · Timezone:{" "}
+            {weather.location.timezone || "Local"}
+          </p>
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer>
+        <p>
+          © 2026 SkyCast. Made with ☁️ and React.
+        </p>
+      </footer>
+
+    </main>
+  );
+}
+
+export default App;
