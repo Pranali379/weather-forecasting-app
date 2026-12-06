@@ -1,11 +1,24 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
 
-// https://vite.dev/config/
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import { fileURLToPath } from "node:url";
+
+const srcPath = fileURLToPath(
+  new URL("./src", import.meta.url)
+);
+
 export default defineConfig({
-  devtools: {
-    // Remove this `apply` property to enable devtools for build as well
-    apply: 'serve',
-  },
   plugins: [react()],
-})
+
+  resolve: {
+    alias: {
+      "@": srcPath,
+    },
+  },
+
+  build: {
+    outDir: "dist",
+    sourcemap: false,
+    minify: true,
+  },
+});

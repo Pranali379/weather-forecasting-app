@@ -11,6 +11,7 @@ import {
 
 import WeatherCard from "./components/WeatherCard";
 import Forecast from "./components/ForeCast.jsx";
+import { validateCity } from "@/utils/validateCity";
 import "./App.css";
 
 function App() {
@@ -48,7 +49,11 @@ function App() {
 
   // Fetch weather information
   async function fetchWeather(cityName) {
-    if (!cityName.trim()) return;
+    // Validate city input before API request
+    if (!validateCity(cityName)) {
+      setError("Please enter a valid city name.");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -57,7 +62,7 @@ function App() {
       // Find city coordinates
       const geoResponse = await fetch(
         `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-          cityName
+          cityName.trim()
         )}&count=1&language=en&format=json`
       );
 
