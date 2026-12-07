@@ -1,5 +1,7 @@
 
 import { useEffect, useState } from "react";
+import { getData, saveData } from "./utils/storage";
+
 import {
   Search,
   CloudSun,
@@ -15,22 +17,29 @@ import { validateCity } from "@/utils/validateCity";
 import "./App.css";
 
 function App() {
-  const [city, setCity] = useState("");
+  // Restore last searched city
+  const [city, setCity] = useState(
+    () => getData("lastCity", "")
+  );
+
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Favourite cities saved in browser storage
+  // Restore favourite cities
   const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(
-        localStorage.getItem("skycast-favorites")
-      ) || [];
-    } catch {
-      return [];
-    }
+    const saved = getData("skycast-favorites", []);
+    return Array.isArray(saved) ? saved : [];
   });
 
+  // Restore temperature preference
+  const [unit, setUnit] = useState(
+    () => getData("temperatureUnit", "celsius")
+  );
+// Restore saved forecast filter
+const [forecastFilter, setForecastFilter] = useState(
+  () => getData("forecastFilter", "all")
+);
   // Popular Indian cities
   const popularCities = [
     "Mumbai",
@@ -49,7 +58,6 @@ function App() {
 
   // Fetch weather information
   async function fetchWeather(cityName) {
-    // Validate city input before API request
     if (!validateCity(cityName)) {
       setError("Please enter a valid city name.");
       return;
@@ -59,7 +67,6 @@ function App() {
     setError("");
 
     try {
-      // Find city coordinates
       const geoResponse = await fetch(
         `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
           cityName.trim()
@@ -78,7 +85,6 @@ function App() {
 
       const place = geoData.results[0];
 
-      // Fetch weather using coordinates
       const params = new URLSearchParams({
         latitude: place.latitude,
         longitude: place.longitude,
@@ -115,6 +121,9 @@ function App() {
 
       setCity(place.name);
 
+      // Save successfully searched city
+      saveData("lastCity", place.name);
+
     } catch (err) {
       setError(
         err.message || "Something went wrong. Please try again."
@@ -126,9 +135,15 @@ function App() {
     }
   }
 
-  // Load Mumbai weather on startup
+  // Restore last searched city on startup
   useEffect(() => {
-    fetchWeather("Mumbai");
+    const savedCity = getData("lastCity", "Mumbai");
+
+    fetchWeather(
+      typeof savedCity === "string" && savedCity.trim()
+        ? savedCity
+        : "Mumbai"
+    );
   }, []);
 
   // Search form
@@ -151,15 +166,24 @@ function App() {
 
     setFavorites(updated);
 
-    try {
-      localStorage.setItem(
-        "skycast-favorites",
-        JSON.stringify(updated)
-      );
-    } catch {
+    const saved = saveData("skycast-favorites", updated);
+
+    if (!saved) {
       setError("Unable to save favourites in this browser.");
     }
   }
+
+  // Change and save temperature preference
+  function handleUnitChange(newUnit) {
+    setUnit(newUnit);
+    saveData("temperatureUnit", newUnit);
+  }
+
+  // Save selected forecast filter
+function handleFilterChange(value) {
+  setForecastFilter(value);
+  saveData("forecastFilter", value);
+}
 
   // Check favourite status
   function isFavorite(cityName) {
@@ -211,6 +235,7 @@ function App() {
             placeholder="Search any city..."
             value={city}
             onChange={(e) => setCity(e.target.value)}
+            aria-label="Search city"
           />
 
           <button
@@ -272,6 +297,7 @@ function App() {
             {favorites.map((cityName) => (
               <div className="favorite-chip" key={cityName}>
                 <button
+                  type="button"
                   className="favorite-city-name"
                   disabled={loading}
                   onClick={() => handleCityClick(cityName)}
@@ -280,6 +306,7 @@ function App() {
                 </button>
 
                 <button
+                  type="button"
                   className="remove-favorite"
                   disabled={loading}
                   onClick={() => toggleFavorite(cityName)}
@@ -312,9 +339,45 @@ function App() {
       {weather && (
         <div className="weather-content">
 
+          {/* Temperature Unit Selector */}
+          <div className="temperature-selector">
+            <button
+              type="button"
+              className={unit === "celsius" ? "active" : ""}
+              onClick={() => handleUnitChange("celsius")}
+            >
+              °C
+            </button>
+
+            <button
+              type="button"
+              className={unit === "fahrenheit" ? "active" : ""}
+              onClick={() => handleUnitChange("fahrenheit")}
+            >
+              °F
+            </button>
+          </div>
+
+          {/* Forecast Filter */}
+<div className="forecast-filter">
+  <label htmlFor="forecastFilter">
+    Forecast Filter:
+  </label>
+
+  <select
+    id="forecastFilter"
+    value={forecastFilter}
+    onChange={(e) => handleFilterChange(e.target.value)}
+  >
+    <option value="all">All Days</option>
+    <option value="rainy">Rainy Days Only</option>
+  </select>
+</div>
+
           {/* Favourite Button */}
           <div className="favorite-action">
             <button
+              type="button"
               className={`favorite-button ${
                 isFavorite(weather.location.name) ? "saved" : ""
               }`}
@@ -335,9 +398,16 @@ function App() {
             </button>
           </div>
 
-          <WeatherCard weather={weather} />
+          <WeatherCard
+            weather={weather}
+            unit={unit}
+          />
 
-          <Forecast weather={weather} />
+          <Forecast
+  weather={weather}
+  unit={unit}
+  filter={forecastFilter}
+/>
 
           <p className="update-note">
             Weather data provided by Open-Meteo · Timezone:{" "}

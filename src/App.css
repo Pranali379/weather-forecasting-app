@@ -911,3 +911,63 @@ input:focus-visible {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+.temperature-selector {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.temperature-selector button {
+  padding: 9px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.temperature-selector button.active {
+  background: #38bdf8;
+  color: #091426;
+  border-color: #38bdf8;
+}
+
+.temperature-selector button:hover {
+  transform: translateY(-2px);
+}
+
+
+.forecast-filter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin: 12px 0 20px;
+  color: white;
+}
+
+.forecast-filter label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.forecast-filter select {
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: #14243a;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.forecast-filter select:focus {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}

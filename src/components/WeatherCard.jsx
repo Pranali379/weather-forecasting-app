@@ -1,4 +1,6 @@
+
 import { useEffect, useState } from "react";
+
 import {
   Cloud,
   CloudRain,
@@ -13,6 +15,16 @@ import {
   Thermometer,
 } from "lucide-react";
 
+// Convert Celsius to Fahrenheit
+function convertTemperature(value, unit) {
+  if (unit === "fahrenheit") {
+    return Math.round((value * 9) / 5 + 32);
+  }
+
+  return Math.round(value);
+}
+
+// Weather condition information
 export function getWeatherInfo(code) {
   if (code === 0) return { label: "Clear Sky", Icon: Sun };
   if ([1, 2].includes(code)) return { label: "Partly Cloudy", Icon: CloudSun };
@@ -26,6 +38,7 @@ export function getWeatherInfo(code) {
   return { label: "Unknown", Icon: Cloud };
 }
 
+// Format sunrise and sunset
 function formatClock(time) {
   if (!time) return "--:--";
 
@@ -36,57 +49,105 @@ function formatClock(time) {
   });
 }
 
-export default function WeatherCard({ weather }) {
+export default function WeatherCard({ weather, unit = "celsius" }) {
+  const [cityTime, setCityTime] = useState("");
+
+  useEffect(() => {
+    if (!weather?.location) return;
+
+    const updateClock = () => {
+      setCityTime(
+        new Intl.DateTimeFormat("en-IN", {
+          dateStyle: "full",
+          timeStyle: "short",
+          timeZone: weather.location.timezone || "UTC",
+        }).format(new Date())
+      );
+    };
+
+    updateClock();
+
+    const timer = setInterval(updateClock, 60000);
+
+    return () => clearInterval(timer);
+  }, [weather?.location?.timezone]);
+
   if (!weather) return null;
 
-const [cityTime, setCityTime] = useState("");
-
-useEffect(() => {
-  const updateClock = () => {
-    setCityTime(
-      new Intl.DateTimeFormat("en-IN", {
-        dateStyle: "full",
-        timeStyle: "short",
-        timeZone: weather.location.timezone || "UTC",
-      }).format(new Date())
-    );
-  };
-
-  updateClock();
-
-  const timer = setInterval(updateClock, 60000);
-  return () => clearInterval(timer);
-}, [weather.location.timezone]);  
-
   const { current, location, daily } = weather;
+
   const { label, Icon } = getWeatherInfo(current.weather_code);
 
+  const temperatureUnit = unit === "fahrenheit" ? "F" : "C";
 
-const details = [
-  { label: "Feels Like", value: `${Math.round(current.apparent_temperature)}°C`, Icon: Thermometer },
-  { label: "Humidity", value: `${current.relative_humidity_2m}%`, Icon: Droplets },
-  { label: "Wind Speed", value: `${current.wind_speed_10m} km/h`, Icon: Wind },
-  { label: "Visibility", value: `${(current.visibility / 1000).toFixed(1)} km`, Icon: Eye },
-  { label: "Pressure", value: `${Math.round(current.pressure_msl)} hPa`, Icon: Gauge },
-  { label: "Sunrise", value: formatClock(daily.sunrise?.[0]), Icon: Sun },
-  { label: "Sunset", value: formatClock(daily.sunset?.[0]), Icon: CloudSun },
-];
+  const temperature = convertTemperature(
+    current.temperature_2m,
+    unit
+  );
+
+  const feelsLike = convertTemperature(
+    current.apparent_temperature,
+    unit
+  );
+
+  const details = [
+    {
+      label: "Feels Like",
+      value: `${feelsLike}°${temperatureUnit}`,
+      Icon: Thermometer,
+    },
+    {
+      label: "Humidity",
+      value: `${current.relative_humidity_2m}%`,
+      Icon: Droplets,
+    },
+    {
+      label: "Wind Speed",
+      value: `${current.wind_speed_10m} km/h`,
+      Icon: Wind,
+    },
+    {
+      label: "Visibility",
+      value: `${(current.visibility / 1000).toFixed(1)} km`,
+      Icon: Eye,
+    },
+    {
+      label: "Pressure",
+      value: `${Math.round(current.pressure_msl)} hPa`,
+      Icon: Gauge,
+    },
+    {
+      label: "Sunrise",
+      value: formatClock(daily.sunrise?.[0]),
+      Icon: Sun,
+    },
+    {
+      label: "Sunset",
+      value: formatClock(daily.sunset?.[0]),
+      Icon: CloudSun,
+    },
+  ];
 
   return (
     <section className="weather-card">
       <div className="weather-main">
         <div>
           <p className="eyebrow">CURRENT WEATHER</p>
+
           <h2>{location.name}</h2>
+
           <p className="location-country">
             {location.admin1 ? `${location.admin1}, ` : ""}
             {location.country}
           </p>
+
           <p className="weather-date">{cityTime}</p>
+
           <div className="temperature">
-            {Math.round(current.temperature_2m)}°
-            <span>C</span>
+            {temperature}°
+            <span>{temperatureUnit}</span>
           </div>
+
           <p className="weather-description">{label}</p>
         </div>
 
@@ -99,6 +160,7 @@ const details = [
         {details.map(({ label, value, Icon }) => (
           <div className="detail-item" key={label}>
             <Icon size={21} />
+
             <div>
               <p>{label}</p>
               <strong>{value}</strong>
