@@ -25,3 +25,31 @@ If you are developing a production application, we recommend using TypeScript wi
 - Supported reduced-motion preferences.
 - Added automated responsive CSS tests using Vitest.
 - Verified city validation and responsive CSS test cases.
+
+
+## ♿ Accessibility Improvements
+
+SkyCast was enhanced with accessibility best practices to provide an inclusive and user-friendly experience.
+
+### Implemented Features
+
+- Added ARIA labels to buttons, inputs and interactive elements.
+- Implemented keyboard navigation for forecast tabs using Arrow keys, Home and End.
+- Added accessible loading and error announcements.
+- Improved colour contrast to meet WCAG readability guidelines.
+- Added visible keyboard focus indicators.
+- Used semantic HTML elements and accessible tab roles.
+- Added accessible temperature selection controls.
+
+### Accessibility Testing
+
+- Tool: Google Chrome Lighthouse
+- Category: Accessibility
+- Final Accessibility Score: 100/100
+
+### Design Decisions
+
+- Used a dark navy background with light text for comfortable readability.
+- Used high-contrast blue buttons for important actions.
+- Added yellow focus indicators to make keyboard navigation visible.
+- Kept the interface clean, responsive and easy to navigate.

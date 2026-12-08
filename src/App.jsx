@@ -36,10 +36,12 @@ function App() {
   const [unit, setUnit] = useState(
     () => getData("temperatureUnit", "celsius")
   );
-// Restore saved forecast filter
-const [forecastFilter, setForecastFilter] = useState(
-  () => getData("forecastFilter", "all")
-);
+
+  // Restore saved forecast filter
+  const [forecastFilter, setForecastFilter] = useState(
+    () => getData("forecastFilter", "all")
+  );
+
   // Popular Indian cities
   const popularCities = [
     "Mumbai",
@@ -180,10 +182,10 @@ const [forecastFilter, setForecastFilter] = useState(
   }
 
   // Save selected forecast filter
-function handleFilterChange(value) {
-  setForecastFilter(value);
-  saveData("forecastFilter", value);
-}
+  function handleFilterChange(value) {
+    setForecastFilter(value);
+    saveData("forecastFilter", value);
+  }
 
   // Check favourite status
   function isFavorite(cityName) {
@@ -197,7 +199,7 @@ function handleFilterChange(value) {
       <header className="navbar">
         <div className="brand">
           <div className="brand-icon">
-            <CloudSun size={27} />
+            <CloudSun size={27} aria-hidden="true" />
           </div>
 
           <h1>
@@ -211,12 +213,15 @@ function handleFilterChange(value) {
       </header>
 
       {/* Hero Section */}
-      <section className="hero-section">
+      <section
+        className="hero-section"
+        aria-labelledby="hero-heading"
+      >
         <p className="hero-label">
           WEATHER AT A GLANCE
         </p>
 
-        <h2>
+        <h2 id="hero-heading">
           Discover the weather
           <br />
           wherever you are.
@@ -227,26 +232,39 @@ function handleFilterChange(value) {
         </p>
 
         {/* Search Bar */}
-        <form className="search-form" onSubmit={handleSubmit}>
-          <MapPin size={20} />
+        <form
+          className="search-form"
+          onSubmit={handleSubmit}
+          aria-label="Search weather by city"
+        >
+          <MapPin size={20} aria-hidden="true" />
 
           <input
+            id="city-search"
             type="text"
             placeholder="Search any city..."
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            aria-label="Search city"
+            aria-label="Enter city name"
+            aria-describedby={
+              error ? "weather-error" : undefined
+            }
           />
 
           <button
             type="submit"
             disabled={loading || !city.trim()}
+            aria-label="Search weather"
           >
             {loading ? (
-              <LoaderCircle className="spin" size={20} />
+              <LoaderCircle
+                className="spin"
+                size={20}
+                aria-hidden="true"
+              />
             ) : (
               <>
-                <Search size={18} />
+                <Search size={18} aria-hidden="true" />
                 Search
               </>
             )}
@@ -255,9 +273,14 @@ function handleFilterChange(value) {
       </section>
 
       {/* Popular Cities */}
-      <section className="popular-section">
+      <section
+        className="popular-section"
+        aria-labelledby="popular-heading"
+      >
         <div className="popular-heading">
-          <h3>Explore Popular Cities</h3>
+          <h3 id="popular-heading">
+            Explore Popular Cities
+          </h3>
           <p>Quickly check weather around India</p>
         </div>
 
@@ -274,6 +297,11 @@ function handleFilterChange(value) {
                   : ""
               }`}
               onClick={() => handleCityClick(cityName)}
+              aria-pressed={
+                weather?.location.name.toLowerCase() ===
+                cityName.toLowerCase()
+              }
+              aria-label={`Check weather for ${cityName}`}
             >
               {cityName}
             </button>
@@ -283,10 +311,13 @@ function handleFilterChange(value) {
 
       {/* Favourite Cities */}
       {favorites.length > 0 && (
-        <section className="popular-section favorites-section">
+        <section
+          className="popular-section favorites-section"
+          aria-labelledby="favorites-heading"
+        >
           <div className="popular-heading">
-            <h3>
-              <Star size={19} />
+            <h3 id="favorites-heading">
+              <Star size={19} aria-hidden="true" />
               Your Favourite Cities
             </h3>
 
@@ -301,6 +332,7 @@ function handleFilterChange(value) {
                   className="favorite-city-name"
                   disabled={loading}
                   onClick={() => handleCityClick(cityName)}
+                  aria-label={`Check weather for favourite city ${cityName}`}
                 >
                   {cityName}
                 </button>
@@ -312,7 +344,7 @@ function handleFilterChange(value) {
                   onClick={() => toggleFavorite(cityName)}
                   aria-label={`Remove ${cityName} from favorites`}
                 >
-                  <X size={15} />
+                  <X size={15} aria-hidden="true" />
                 </button>
               </div>
             ))}
@@ -322,29 +354,51 @@ function handleFilterChange(value) {
 
       {/* Error Message */}
       {error && (
-        <div className="error-message">
+        <div
+          id="weather-error"
+          className="error-message"
+          role="alert"
+          aria-live="assertive"
+        >
           {error}
         </div>
       )}
 
       {/* Loading Message */}
       {loading && !weather && (
-        <div className="loading-message">
-          <LoaderCircle className="spin" size={30} />
+        <div
+          className="loading-message"
+          role="status"
+          aria-live="polite"
+        >
+          <LoaderCircle
+            className="spin"
+            size={30}
+            aria-hidden="true"
+          />
           <p>Getting the latest weather...</p>
         </div>
       )}
 
       {/* Weather Dashboard */}
       {weather && (
-        <div className="weather-content">
+        <section
+          className="weather-content"
+          aria-label={`Weather dashboard for ${weather.location.name}`}
+        >
 
           {/* Temperature Unit Selector */}
-          <div className="temperature-selector">
+          <div
+            className="temperature-selector"
+            role="group"
+            aria-label="Temperature unit selection"
+          >
             <button
               type="button"
               className={unit === "celsius" ? "active" : ""}
               onClick={() => handleUnitChange("celsius")}
+              aria-label="Show temperature in Celsius"
+              aria-pressed={unit === "celsius"}
             >
               °C
             </button>
@@ -353,26 +407,31 @@ function handleFilterChange(value) {
               type="button"
               className={unit === "fahrenheit" ? "active" : ""}
               onClick={() => handleUnitChange("fahrenheit")}
+              aria-label="Show temperature in Fahrenheit"
+              aria-pressed={unit === "fahrenheit"}
             >
               °F
             </button>
           </div>
 
           {/* Forecast Filter */}
-<div className="forecast-filter">
-  <label htmlFor="forecastFilter">
-    Forecast Filter:
-  </label>
+          <div className="forecast-filter">
+            <label htmlFor="forecastFilter">
+              Forecast Filter:
+            </label>
 
-  <select
-    id="forecastFilter"
-    value={forecastFilter}
-    onChange={(e) => handleFilterChange(e.target.value)}
-  >
-    <option value="all">All Days</option>
-    <option value="rainy">Rainy Days Only</option>
-  </select>
-</div>
+            <select
+              id="forecastFilter"
+              value={forecastFilter}
+              onChange={(e) =>
+                handleFilterChange(e.target.value)
+              }
+              aria-label="Filter weather forecast"
+            >
+              <option value="all">All Days</option>
+              <option value="rainy">Rainy Days Only</option>
+            </select>
+          </div>
 
           {/* Favourite Button */}
           <div className="favorite-action">
@@ -381,10 +440,19 @@ function handleFilterChange(value) {
               className={`favorite-button ${
                 isFavorite(weather.location.name) ? "saved" : ""
               }`}
-              onClick={() => toggleFavorite(weather.location.name)}
+              onClick={() =>
+                toggleFavorite(weather.location.name)
+              }
+              aria-pressed={isFavorite(weather.location.name)}
+              aria-label={
+                isFavorite(weather.location.name)
+                  ? `Remove ${weather.location.name} from favorites`
+                  : `Add ${weather.location.name} to favorites`
+              }
             >
               <Star
                 size={18}
+                aria-hidden="true"
                 fill={
                   isFavorite(weather.location.name)
                     ? "currentColor"
@@ -404,16 +472,16 @@ function handleFilterChange(value) {
           />
 
           <Forecast
-  weather={weather}
-  unit={unit}
-  filter={forecastFilter}
-/>
+            weather={weather}
+            unit={unit}
+            filter={forecastFilter}
+          />
 
           <p className="update-note">
             Weather data provided by Open-Meteo · Timezone:{" "}
             {weather.location.timezone || "Local"}
           </p>
-        </div>
+        </section>
       )}
 
       {/* Footer */}
